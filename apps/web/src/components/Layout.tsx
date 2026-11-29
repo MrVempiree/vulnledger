@@ -1,5 +1,5 @@
 import { useAuth } from "../contexts/AuthContext";
-import { useState, useCallback, ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 export interface LayoutProps {
   children: ReactNode;

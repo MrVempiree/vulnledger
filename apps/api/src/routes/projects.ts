@@ -122,6 +122,28 @@ export function projectRoutes(router: Router): void {
     const { projectId } = z.object({ projectId: z.string().uuid() }).parse(req.params);
 
     const isAdmin = user.role === "admin";
+    // Same access rule as GET /:projectId: admins see everything, members
+    // only projects they belong to, and non-members get 404 (the project
+    // must not be revealed to exist). Previously the membership filter
+    // below was applied to the returned rows instead, so a non-member got
+    // 200 with an empty list and a member saw only their own row.
+    const [project] = await db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(
+        isAdmin
+          ? eq(projects.id, projectId)
+          : sql`${projects.id} = ${projectId} AND EXISTS (
+            SELECT 1 FROM ${memberships} WHERE ${memberships.projectId} = ${projects.id} AND ${memberships.userId} = ${user.userId}
+          )`,
+      )
+      .limit(1);
+
+    if (!project) {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+
     const members = await db
       .select({
         id: memberships.id,
@@ -133,11 +155,7 @@ export function projectRoutes(router: Router): void {
       })
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
-      .where(
-        isAdmin
-          ? eq(memberships.projectId, projectId)
-          : sql`${memberships.projectId} = ${projectId} AND ${memberships.userId} = ${user.userId}`,
-      );
+      .where(eq(memberships.projectId, projectId));
 
     res.json({ members });
   });

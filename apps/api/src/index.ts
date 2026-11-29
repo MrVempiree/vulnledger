@@ -7,11 +7,13 @@
  */
 
 import "dotenv/config.js";
-import express from "express";
+import express, { Router, type Express } from "express";
 import helmet from "helmet";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
+import { pathToFileURL } from "node:url";
 
 import { pool } from "./db.js";
 import { SESSION_COOKIE_SECURE } from "./config.js";
@@ -25,7 +27,7 @@ import { notFoundHandler, errorHandler } from "./middleware/error.js";
 
 const PGSession = connectPgSimple(session);
 
-const app = express();
+const app: Express = express();
 const PORT = process.env.PORT || 3000;
 
 // Trust proxy only when behind a known reverse proxy in production.
@@ -58,6 +60,11 @@ app.use(
 
 // Body parsing with a bounded limit to mitigate oversized requests.
 app.use(express.json({ limit: "2mb" }));
+
+// Parse cookies: the CSRF middleware reads req.cookies, which is only
+// populated when cookie-parser runs. Without this every state-changing
+// request would fail CSRF validation.
+app.use(cookieParser());
 
 // Server-side sessions stored in PostgreSQL.
 app.use(
@@ -98,13 +105,34 @@ import { loginRateLimit, writeRateLimit } from "./middleware/rate-limit.js";
 app.use("/api/auth/login", loginRateLimit);
 app.use("/api/", writeRateLimit);
 
-// Routes.
-app.use("/api/auth", authRoutes);
-app.use("/api/projects", projectRoutes);
-app.use("/api/findings", findingRoutes);
-app.use("/api/import", importRoutes);
-app.use("/api/export", exportRoutes);
-app.use("/api/audit", auditRoutes);
+// Routes. Each route module exports a registration function that wires
+// handlers onto a Router — it is NOT itself a Router/middleware, so each
+// one gets a fresh Router instance here. (Mounting the registration
+// function directly with app.use() used to call it with (req, res, next),
+// which threw on every request because req has no .post/.get.)
+const authRouter = Router();
+authRoutes(authRouter);
+app.use("/api/auth", authRouter);
+
+const projectRouter = Router();
+projectRoutes(projectRouter);
+app.use("/api/projects", projectRouter);
+
+const findingRouter = Router();
+findingRoutes(findingRouter);
+app.use("/api/findings", findingRouter);
+
+const importRouter = Router();
+importRoutes(importRouter);
+app.use("/api/import", importRouter);
+
+const exportRouter = Router();
+exportRoutes(exportRouter);
+app.use("/api/export", exportRouter);
+
+const auditRouter = Router();
+auditRoutes(auditRouter);
+app.use("/api/audit", auditRouter);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
@@ -113,8 +141,17 @@ app.get("/api/health", (_req, res) => {
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-const server = app.listen(PORT, () => {
-  console.log(`[api] listening on http://localhost:${PORT}`);
-});
+// Export the app for tests (supertest) and for embedding. Only bind a
+// port when this file is the entry point (tsx src/index.ts / node dist):
+// importing the module in tests used to start a second server on PORT,
+// which collided across test files (EADDRINUSE) and hid the real app.
+export default app;
 
-export default server;
+const isMainModule =
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMainModule) {
+  app.listen(PORT, () => {
+    console.log(`[api] listening on http://localhost:${PORT}`);
+  });
+}

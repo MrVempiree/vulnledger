@@ -81,9 +81,6 @@ export function exportRoutes(router: Router): void {
     const params = z.object({ projectId: z.string().uuid() }).parse(req.params);
 
     const isAdmin = user.role === "admin";
-    const accessOk = isAdmin
-      ? sql`true`
-      : sql`EXISTS (SELECT 1 FROM ${memberships} WHERE ${memberships.projectId} = ${findings.projectId} AND ${memberships.userId} = ${user.userId})`;
 
     const [projectAccess] = await db
       .select({ id: projects.id })

@@ -14,6 +14,14 @@ interface ApiError extends Error {
   body?: any;
 }
 
+/** Pure helper (exported for tests): read the CSRF token from a cookie header string. */
+export function parseCsrfToken(cookieHeader: string): string | undefined {
+  return cookieHeader
+    .split("; ")
+    .find((row) => row.startsWith("csrf_token="))
+    ?.split("=")[1];
+}
+
 async function request(
   path: string,
   options: RequestInit = {},
@@ -26,10 +34,7 @@ async function request(
   };
 
   if (isStateChanging) {
-    const csrfToken = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("csrf_token="))
-      ?.split("=")[1];
+    const csrfToken = parseCsrfToken(document.cookie);
     if (csrfToken) {
       headers["X-CSRF-TOKEN"] = csrfToken;
     }
@@ -47,9 +52,9 @@ async function request(
     : await res.text();
 
   if (!res.ok) {
-    const err: ApiError = new Error(
+    const err = new Error(
       body?.error || `Request failed with status ${res.status}`,
-    );
+    ) as ApiError;
     err.status = res.status;
     err.body = body;
     throw err;
@@ -60,6 +65,9 @@ async function request(
 
 export const api = {
   get: (path: string) => request(path),
+  // Fetch a CSRF token cookie before the first state-changing request
+  // (notably login: no token exists yet for a fresh visitor).
+  getCsrfToken: () => request("/auth/csrf"),
   post: (path: string, body?: any) =>
     request(path, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
   patch: (path: string, body?: any) =>

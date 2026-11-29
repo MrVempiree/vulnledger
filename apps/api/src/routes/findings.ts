@@ -8,11 +8,11 @@
 import { type Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
-import { findings, memberships, projects, users, auditEvents } from "../schema.js";
+import { findings, memberships, projects, auditEvents } from "../schema.js";
 import { requireAuth, getAuthUser } from "../middleware/auth.js";
 import { findingInsertSchema, FINDING_STATUS_TRANSITIONS } from "@vulnledger/contracts";
 import { validateBody } from "../lib/validation.js";
-import { and, eq, sql, desc, asc, ilike, count } from "drizzle-orm";
+import { and, eq, sql, desc, asc, count } from "drizzle-orm";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 25;
@@ -364,7 +364,6 @@ export function findingRoutes(router: Router): void {
         }
       }
 
-      const now = new Date().toISOString();
       const nowDate = new Date();
       const [updated] = await db
         .update(findings)

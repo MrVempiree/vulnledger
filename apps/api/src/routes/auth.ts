@@ -1,6 +1,8 @@
 /**
  * @fileoverview Authentication routes.
  *
+ * GET  /api/auth/csrf    - issue a CSRF token cookie (safe method; the
+ *                          client sends it back in the X-CSRF-TOKEN header)
  * POST /api/auth/login   - email + password; generic failure message
  * POST /api/auth/logout  - destroy server-side session
  * GET  /api/auth/session - current session user (read-only)
@@ -11,10 +13,9 @@
  */
 
 import { type Router } from "express";
-import { z } from "zod";
 import { db } from "../db.js";
 import { users } from "../schema.js";
-import { verifyPassword, generateSessionId } from "../auth.js";
+import { verifyPassword } from "../auth.js";
 import { loginSchema } from "@vulnledger/contracts";
 import { validateBody } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -22,6 +23,22 @@ import { generateCsrfToken } from "../middleware/csrf.js";
 import { eq } from "drizzle-orm";
 
 export function authRoutes(router: Router): void {
+  // Issue a CSRF token cookie. This must exist BEFORE login: the login
+  // POST itself is CSRF-protected, but no token cookie exists yet for a
+  // fresh visitor, so without this endpoint no one could ever log in.
+  // The token is returned in the body as well so non-browser clients
+  // (and tests) can send it back in the X-CSRF-TOKEN header.
+  router.get("/csrf", (_req, res) => {
+    const token = generateCsrfToken();
+    res.cookie("csrf_token", token, {
+      httpOnly: false, // client JS needs to read it for the header
+      sameSite: "lax",
+      secure: process.env.SESSION_COOKIE_SECURE === "true",
+      maxAge: 4 * 60 * 60 * 1000,
+    });
+    res.json({ csrfToken: token });
+  });
+
   router.post(
     "/login",
     validateBody(loginSchema),

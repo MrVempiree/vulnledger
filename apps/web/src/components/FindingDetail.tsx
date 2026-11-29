@@ -59,7 +59,6 @@ export function FindingDetail({ projectId, findingId, onBack, onStatusChange }: 
             <select
               value={finding.status}
               onChange={(e) => onStatusChange(e.target.value)}
-              disabled={!statusTransitions[finding.status]?.includes(e.target.value) && e.target.value !== finding.status}
             >
               {statusTransitions[finding.status]?.map((s: string) => (
                 <option key={s} value={s}>{s}</option>

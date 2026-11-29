@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api } from "../api";
 
 export interface User {
@@ -35,6 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
+    // Login itself is CSRF-protected, but a fresh visitor has no token
+    // cookie yet — fetch one first so the login POST carries it.
+    await api.getCsrfToken();
     const data = await api.post("/auth/login", { email, password });
     setUser(data.user);
   };

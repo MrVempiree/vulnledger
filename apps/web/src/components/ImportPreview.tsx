@@ -48,7 +48,7 @@ export function ImportPreview({ projectId, onDone }: ImportPreviewProps) {
         findings: preview.details
           .filter((d: any) => d.status === "accepted")
           .map((d: any) => d.title) // placeholder; real flow passes full finding
-          .map((t: string, i: number) => ({ title: t })),
+          .map((t: string) => ({ title: t })),
       });
       setStep("done");
     } catch (err: any) {

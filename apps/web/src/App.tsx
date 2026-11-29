@@ -17,12 +17,12 @@ type View =
   | "import";
 
 export default function App() {
-  const { user, loading, isAuthenticated } = useAuth();
+  const { loading, isAuthenticated } = useAuth();
   const [view, setView] = useState<View>("projects");
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const [, setCreating] = useState(false);
+  const [, setImporting] = useState(false);
 
   if (loading) return <div className="loading">Loading…</div>;
   if (!isAuthenticated()) return <LoginForm onSuccess={() => setView("projects")} />;

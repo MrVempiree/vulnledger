@@ -15,7 +15,7 @@ VulnLedger is a **defensive findings management platform**, not a scanner. It he
 - Sanitized JSON and CSV exports (CSV formula injection protected)
 - Audit events for important changes
 - Functional React UI connected to the real API
-- Automated unit, integration, and CI checks
+- Automated unit and integration tests (Vitest). The CI workflow is shipped as `docs/github-actions-ci.yml` — copy it into `.github/workflows/` to enable it; it is not enabled in the repo yet.
 
 ## Repository structure
 
@@ -124,6 +124,6 @@ MIT — see [`LICENSE`](LICENSE).
 ## Limitations
 
 - Docker / Docker Compose: `docker-compose.yml` is provided for local database setup but has not been executed in this environment (Docker not available).
-- PostgreSQL: not available locally in this build environment; a real PostgreSQL connection string is required to run the API.
-- Playwright E2E tests are written and CI-configured but require browser binaries to run.
+- PostgreSQL: a real PostgreSQL connection string is required to run the API. API integration tests were verified 2026-11-29 against a local PostgreSQL 16 test database (migrations applied, 12/12 tests passing); see `CONTRIBUTING.md` for the test-database setup.
+- Playwright E2E tests are not yet written — there is no end-to-end browser coverage yet (see `docs/FINAL_ENGINEERING_REPORT.md`). Do not quote E2E coverage until a Playwright suite lands and runs.
 - Repository topics are not set automatically; add them manually under **Settings → General → Topics**. Suggested: `application-security`, `vulnerability-management`, `findings-tracking`, `typescript`, `express`, `react`, `postgresql`, `security-tools`.

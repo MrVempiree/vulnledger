@@ -10,7 +10,8 @@ Thank you for your interest. VulnLedger is a security-focused project: changes t
 4. Run the quality gates:
    - `pnpm --filter api lint`
    - `pnpm --filter api typecheck`
-   - `pnpm --filter api test`
+   - `pnpm --filter api test` — needs a PostgreSQL test database: create an empty database, apply `db/migrations/0001_initial.sql`, then run with `DATABASE_URL` and `SESSION_SECRET` set (e.g. `DATABASE_URL=postgres://user:pass@localhost:5432/vulnledger_test SESSION_SECRET=$(openssl rand -base64 32) pnpm --filter api test`). Never point the tests at a production database — the projects suite truncates tables.
+   - `pnpm --filter web test`
    - `pnpm --filter web typecheck`
    - `pnpm --filter web build`
 5. Open a pull request describing the change, the acceptance criteria it satisfies, and the test strategy used.

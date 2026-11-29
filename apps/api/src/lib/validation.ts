@@ -7,7 +7,7 @@
  */
 
 import { type Request, type Response, type NextFunction } from "express";
-import { ZodError, type ZodSchema } from "zod";
+import { type ZodSchema } from "zod";
 
 export interface ValidationErrorDetail {
   field: (string | number)[];

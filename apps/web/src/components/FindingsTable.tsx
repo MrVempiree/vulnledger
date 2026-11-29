@@ -31,14 +31,12 @@ interface FindingsTableProps {
   onSelect: (finding: Finding) => void;
 }
 
-const SEVERITY_ORDER: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
-
 export function FindingsTable({ projectId, onSelect }: FindingsTableProps) {
   const [findings, setFindings] = useState<Finding[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [page] = useState(1);
+  const [pageSize] = useState(25);
   const [total, setTotal] = useState(0);
   const [filters, setFilters] = useState({ severity: "", status: "", search: "" });
 
