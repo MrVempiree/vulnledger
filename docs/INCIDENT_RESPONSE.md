@@ -8,7 +8,7 @@ Describes how the maintainer and operators respond to suspected or confirmed sec
 
 ## Roles
 
-- **Maintainer:** Lavish Gangwar (lavishgangwar36@gmail.com) — receives reports, coordinates response, publishes advisories.
+- **Maintainer:** Lavish Gangwar (mrvempiree@gmail.com) — receives reports, coordinates response, publishes advisories.
 - **Operator:** the person or team running a self-hosted VulnLedger instance — contains and recovers their deployment.
 
 ## Severity levels

@@ -8,7 +8,7 @@
 
 ## Reporting a vulnerability
 
-Please do not open public issues for security vulnerabilities. Email the maintainer at lavishgangwar36@gmail.com with:
+Please do not open public issues for security vulnerabilities. Email the maintainer at mrvempiree@gmail.com with:
 
 - A description of the issue
 - Steps to reproduce
