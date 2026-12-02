@@ -15,7 +15,7 @@ VulnLedger is a **defensive findings management platform**, not a scanner. It he
 - Sanitized JSON and CSV exports (CSV formula injection protected)
 - Audit events for important changes
 - Functional React UI connected to the real API
-- Automated unit and integration tests (Vitest). The CI workflow is shipped as `docs/github-actions-ci.yml` — copy it into `.github/workflows/` to enable it; it is not enabled in the repo yet.
+- Automated unit and integration tests (Vitest), run in CI on every push and pull request to `main` (see [Continuous integration](#continuous-integration)).
 
 ## Repository structure
 
@@ -27,7 +27,6 @@ vulnledger/
   db/              Drizzle schema + SQL migrations
   docs/            Architecture, threat model, security design, incident response, import format
   fixtures/        Example JSON import fixtures
-  scripts/         first-admin bootstrap CLI
 ```
 
 ## Quick start
@@ -95,15 +94,8 @@ The UI runs on `http://localhost:5173` and proxies `/api` to the backend.
 
 ## Continuous integration
 
-The CI workflow is shipped as `docs/github-actions-ci.yml`. Copy it into place to enable it:
-
-```bash
-mkdir -p .github/workflows
-cp docs/github-actions-ci.yml .github/workflows/ci.yml
-git add .github/workflows/ci.yml
-git commit -m "ci: add GitHub Actions workflow"
-git push
-```
+CI is enabled and runs on every push and pull request to `main` via
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 It runs format check, lint, typecheck, unit/integration tests, a production build, a dependency audit, and a secret scan on every push and pull request to `main`. See [`docs/github-actions-ci.md`](docs/github-actions-ci.md) for details and notes on the `TEST_DATABASE_URL` secret.
 

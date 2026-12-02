@@ -66,6 +66,17 @@ app.use(express.json({ limit: "2mb" }));
 // request would fail CSRF validation.
 app.use(cookieParser());
 
+// Fail closed when the session secret is missing — checked BEFORE the
+// session middleware is created, so no session is ever signed with a
+// fallback secret. The server refuses to start without SESSION_SECRET.
+if (!process.env.SESSION_SECRET) {
+  console.error(
+    "[api] FATAL: SESSION_SECRET is not set. Refusing to start without a session secret.",
+  );
+  process.exit(1);
+}
+const sessionSecret = process.env.SESSION_SECRET;
+
 // Server-side sessions stored in PostgreSQL.
 app.use(
   session({
@@ -75,7 +86,7 @@ app.use(
       createTableIfMissing: false,
     }),
     name: process.env.SESSION_COOKIE_NAME || "vulnledger_session",
-    secret: process.env.SESSION_SECRET || "dev-secret-not-for-production",
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -88,14 +99,6 @@ app.use(
   }),
 );
 
-// Fail closed when session secret is missing.
-if (!process.env.SESSION_SECRET) {
-  console.error(
-    "[api] FATAL: SESSION_SECRET is not set. Refusing to start without a session secret.",
-  );
-  process.exit(1);
-}
-
 // CSRF protection for state-changing requests (after session so cookies work).
 import { csrfProtection } from "./middleware/csrf.js";
 app.use(csrfProtection);
@@ -103,7 +106,13 @@ app.use(csrfProtection);
 // Rate limiting.
 import { loginRateLimit, writeRateLimit } from "./middleware/rate-limit.js";
 app.use("/api/auth/login", loginRateLimit);
-app.use("/api/", writeRateLimit);
+// writeRateLimit applies only to state-changing requests; reads pass through.
+app.use("/api/", (req, res, next) => {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
+    return next();
+  }
+  return writeRateLimit(req, res, next);
+});
 
 // Routes. Each route module exports a registration function that wires
 // handlers onto a Router — it is NOT itself a Router/middleware, so each
