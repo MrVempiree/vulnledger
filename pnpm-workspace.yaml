@@ -1,3 +1,14 @@
 packages:
   - apps/*
   - packages/*
+
+# Build scripts approved to run during `pnpm install` (the `allowBuilds` map
+# below is pnpm 12's format; `pnpm approve-builds <pkg>` writes it).
+# pnpm 10+ refuses to run dependency build scripts unless they are approved
+# (ERR_PNPM_IGNORED_BUILDS). argon2 needs its native binding compiled
+# and esbuild needs its platform binary installed; both are used by this
+# repo's own code (argon2 for password hashing in apps/api, esbuild via the
+# TypeScript/vite toolchain), so their postinstall scripts are required.
+allowBuilds:
+  argon2: true
+  esbuild: true
