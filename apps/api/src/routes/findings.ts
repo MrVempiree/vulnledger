@@ -10,7 +10,10 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { findings, memberships, projects, auditEvents } from "../schema.js";
 import { requireAuth, getAuthUser } from "../middleware/auth.js";
-import { findingInsertSchema, FINDING_STATUS_TRANSITIONS } from "@vulnledger/contracts";
+import {
+  findingInsertSchema,
+  FINDING_STATUS_TRANSITIONS,
+} from "@vulnledger/contracts";
 import { validateBody } from "../lib/validation.js";
 import { and, eq, sql, desc, asc, count } from "drizzle-orm";
 
@@ -71,11 +74,18 @@ export function findingRoutes(router: Router): void {
     if (membershipOk) whereClauses.push(membershipOk);
 
     // Filters
-    const sev = typeof req.query.severity === "string" ? req.query.severity : undefined;
-    const status = typeof req.query.status === "string" ? req.query.status : undefined;
-    const src = typeof req.query.source === "string" ? req.query.source : undefined;
-    const assigneeId = typeof req.query.assigneeId === "string" ? req.query.assigneeId : undefined;
-    const search = typeof req.query.search === "string" ? req.query.search : undefined;
+    const sev =
+      typeof req.query.severity === "string" ? req.query.severity : undefined;
+    const status =
+      typeof req.query.status === "string" ? req.query.status : undefined;
+    const src =
+      typeof req.query.source === "string" ? req.query.source : undefined;
+    const assigneeId =
+      typeof req.query.assigneeId === "string"
+        ? req.query.assigneeId
+        : undefined;
+    const search =
+      typeof req.query.search === "string" ? req.query.search : undefined;
 
     if (sev) whereClauses.push(eq(findings.severity, sev as any));
     if (status) whereClauses.push(eq(findings.status, status as any));
@@ -91,12 +101,17 @@ export function findingRoutes(router: Router): void {
       : "createdAt";
     const sortDir = String(req.query.sortDir) === "asc" ? asc : desc;
     const sortColumn =
-      sortBy === "createdAt" ? findings.createdAt :
-      sortBy === "updatedAt" ? findings.updatedAt :
-      sortBy === "severity" ? findings.severity :
-      sortBy === "status" ? findings.status :
-      sortBy === "title" ? findings.title :
-      findings.firstSeen;
+      sortBy === "createdAt"
+        ? findings.createdAt
+        : sortBy === "updatedAt"
+          ? findings.updatedAt
+          : sortBy === "severity"
+            ? findings.severity
+            : sortBy === "status"
+              ? findings.status
+              : sortBy === "title"
+                ? findings.title
+                : findings.firstSeen;
 
     const results = await db
       .select({
@@ -225,173 +240,191 @@ export function findingRoutes(router: Router): void {
   });
 
   // Create a finding.
-  router.post("/", requireAuth, validateBody(findingInsertSchema), async (req, res) => {
-    const user = getAuthUser(req);
-    if (!user) {
-      res.status(401).json({ error: "unauthenticated" });
-      return;
-    }
-    const input = req.body as z.infer<typeof findingInsertSchema>;
-
-    // Verify caller is a member of the target project.
-    const isAdmin = user.role === "admin";
-    const projectAccess = isAdmin
-      ? sql`true`
-      : sql`EXISTS (SELECT 1 FROM ${memberships} WHERE ${memberships.projectId} = ${input.projectId} AND ${memberships.userId} = ${user.userId})`;
-    const [projectCheck] = await db
-      .select({ id: projects.id })
-      .from(projects)
-      .where(and(eq(projects.id, input.projectId), projectAccess))
-      .limit(1);
-    if (!projectCheck) {
-      res.status(404).json({ error: "not_found" });
-      return;
-    }
-
-    const nowDate = new Date();
-    const [created] = await db.insert(findings).values({
-      projectId: input.projectId,
-      title: input.title,
-      description: input.description,
-      source: input.source,
-      ruleId: input.ruleId,
-      fingerprint: input.fingerprint,
-      component: input.component,
-      severity: input.severity,
-      confidence: input.confidence,
-      status: input.status ?? "new",
-      cwe: input.cwe,
-      cve: input.cve,
-      evidence: input.evidence,
-      remediationNotes: input.remediationNotes,
-      assigneeId: input.assigneeId,
-      firstSeen: nowDate,
-      lastSeen: nowDate,
-      createdBy: user.userId,
-    } as any).returning();
-
-    await db.insert(auditEvents).values({
-      projectId: input.projectId,
-      actorId: user.userId,
-      entityType: "finding",
-      entityId: created.id,
-      eventType: "finding.created",
-      summary: `Created finding "${created.title}"`,
-    });
-
-    res.status(201).json({ finding: created });
-  });
-
-  // Update a finding (validated status transitions, assignee checks).
-  router.patch(
-    "/:projectId/:findingId",
+  router.post(
+    "/",
     requireAuth,
+    validateBody(findingInsertSchema),
     async (req, res) => {
       const user = getAuthUser(req);
       if (!user) {
         res.status(401).json({ error: "unauthenticated" });
         return;
       }
-      const params = z
-        .object({ projectId: z.string().uuid(), findingId: z.string().uuid() })
-        .parse(req.params);
+      const input = req.body as z.infer<typeof findingInsertSchema>;
 
+      // Verify caller is a member of the target project.
       const isAdmin = user.role === "admin";
-      const accessOk = isAdmin
+      const projectAccess = isAdmin
         ? sql`true`
-        : sql`EXISTS (SELECT 1 FROM ${memberships} WHERE ${memberships.projectId} = ${findings.projectId} AND ${memberships.userId} = ${user.userId})`;
-
-      const [existing] = await db
-        .select()
-        .from(findings)
-        .where(
-          and(
-            eq(findings.id, params.findingId),
-            eq(findings.projectId, params.projectId),
-            accessOk,
-          ),
-        )
+        : sql`EXISTS (SELECT 1 FROM ${memberships} WHERE ${memberships.projectId} = ${input.projectId} AND ${memberships.userId} = ${user.userId})`;
+      const [projectCheck] = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(and(eq(projects.id, input.projectId), projectAccess))
         .limit(1);
-      if (!existing) {
+      if (!projectCheck) {
         res.status(404).json({ error: "not_found" });
         return;
       }
 
-      const updateSchema = z.object({
-        title: z.string().min(1).max(1000).optional(),
-        description: z.string().max(10000).optional(),
-        severity: z.enum(["info", "low", "medium", "high", "critical"]).optional(),
-        confidence: z.enum(["low", "medium", "high"]).optional(),
-        status: z.enum(["new", "triaged", "in_progress", "resolved", "accepted_risk", "reopened"]).optional(),
-        cwe: z.string().max(20).optional().nullable(),
-        cve: z.string().max(50).optional().nullable(),
-        component: z.string().max(500).optional(),
-        evidence: z.string().max(5000).optional(),
-        remediationNotes: z.string().max(10000).optional(),
-        assigneeId: z.string().uuid().optional().nullable(),
-      });
-      const parse = updateSchema.safeParse(req.body);
-      if (!parse.success) {
-        res.status(400).json({ error: "validation_failed", details: parse.error.errors });
-        return;
-      }
-      const updates = parse.data;
-
-      // Validate status transition.
-      if (updates.status && updates.status !== existing.status) {
-        const allowed = FINDING_STATUS_TRANSITIONS[existing.status] ?? [];
-        if (!allowed.includes(updates.status)) {
-          res.status(400).json({ error: "invalid_status_transition" });
-          return;
-        }
-      }
-
-      // Assignee must belong to the project (if set).
-      if (updates.assigneeId !== undefined && updates.assigneeId !== null) {
-        const [member] = await db
-          .select({ id: memberships.id })
-          .from(memberships)
-          .where(
-            and(
-              eq(memberships.projectId, params.projectId),
-              eq(memberships.userId, updates.assigneeId),
-            ),
-          )
-          .limit(1);
-        if (!member) {
-          res.status(400).json({ error: "assignee_not_member" });
-          return;
-        }
-      }
-
       const nowDate = new Date();
-      const [updated] = await db
-        .update(findings)
-        .set({
-          ...updates,
-          updatedAt: nowDate,
-          ...(updates.status === "resolved" && !existing.resolvedAt
-            ? { resolvedAt: nowDate }
-            : {}),
-        })
-        .where(eq(findings.id, params.findingId))
+      const [created] = await db
+        .insert(findings)
+        .values({
+          projectId: input.projectId,
+          title: input.title,
+          description: input.description,
+          source: input.source,
+          ruleId: input.ruleId,
+          fingerprint: input.fingerprint,
+          component: input.component,
+          severity: input.severity,
+          confidence: input.confidence,
+          status: input.status ?? "new",
+          cwe: input.cwe,
+          cve: input.cve,
+          evidence: input.evidence,
+          remediationNotes: input.remediationNotes,
+          assigneeId: input.assigneeId,
+          firstSeen: nowDate,
+          lastSeen: nowDate,
+          createdBy: user.userId,
+        } as any)
         .returning();
 
-      const changeSummary = Object.keys(updates)
-        .map((k) => k)
-        .join(", ") || "metadata";
       await db.insert(auditEvents).values({
-        projectId: params.projectId,
+        projectId: input.projectId,
         actorId: user.userId,
         entityType: "finding",
-        entityId: params.findingId,
-        eventType: "finding.updated",
-        summary: `Updated finding: ${changeSummary}`,
+        entityId: created.id,
+        eventType: "finding.created",
+        summary: `Created finding "${created.title}"`,
       });
 
-      res.json({ finding: updated });
+      res.status(201).json({ finding: created });
     },
   );
+
+  // Update a finding (validated status transitions, assignee checks).
+  router.patch("/:projectId/:findingId", requireAuth, async (req, res) => {
+    const user = getAuthUser(req);
+    if (!user) {
+      res.status(401).json({ error: "unauthenticated" });
+      return;
+    }
+    const params = z
+      .object({ projectId: z.string().uuid(), findingId: z.string().uuid() })
+      .parse(req.params);
+
+    const isAdmin = user.role === "admin";
+    const accessOk = isAdmin
+      ? sql`true`
+      : sql`EXISTS (SELECT 1 FROM ${memberships} WHERE ${memberships.projectId} = ${findings.projectId} AND ${memberships.userId} = ${user.userId})`;
+
+    const [existing] = await db
+      .select()
+      .from(findings)
+      .where(
+        and(
+          eq(findings.id, params.findingId),
+          eq(findings.projectId, params.projectId),
+          accessOk,
+        ),
+      )
+      .limit(1);
+    if (!existing) {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+
+    const updateSchema = z.object({
+      title: z.string().min(1).max(1000).optional(),
+      description: z.string().max(10000).optional(),
+      severity: z
+        .enum(["info", "low", "medium", "high", "critical"])
+        .optional(),
+      confidence: z.enum(["low", "medium", "high"]).optional(),
+      status: z
+        .enum([
+          "new",
+          "triaged",
+          "in_progress",
+          "resolved",
+          "accepted_risk",
+          "reopened",
+        ])
+        .optional(),
+      cwe: z.string().max(20).optional().nullable(),
+      cve: z.string().max(50).optional().nullable(),
+      component: z.string().max(500).optional(),
+      evidence: z.string().max(5000).optional(),
+      remediationNotes: z.string().max(10000).optional(),
+      assigneeId: z.string().uuid().optional().nullable(),
+    });
+    const parse = updateSchema.safeParse(req.body);
+    if (!parse.success) {
+      res
+        .status(400)
+        .json({ error: "validation_failed", details: parse.error.errors });
+      return;
+    }
+    const updates = parse.data;
+
+    // Validate status transition.
+    if (updates.status && updates.status !== existing.status) {
+      const allowed = FINDING_STATUS_TRANSITIONS[existing.status] ?? [];
+      if (!allowed.includes(updates.status)) {
+        res.status(400).json({ error: "invalid_status_transition" });
+        return;
+      }
+    }
+
+    // Assignee must belong to the project (if set).
+    if (updates.assigneeId !== undefined && updates.assigneeId !== null) {
+      const [member] = await db
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(
+          and(
+            eq(memberships.projectId, params.projectId),
+            eq(memberships.userId, updates.assigneeId),
+          ),
+        )
+        .limit(1);
+      if (!member) {
+        res.status(400).json({ error: "assignee_not_member" });
+        return;
+      }
+    }
+
+    const nowDate = new Date();
+    const [updated] = await db
+      .update(findings)
+      .set({
+        ...updates,
+        updatedAt: nowDate,
+        ...(updates.status === "resolved" && !existing.resolvedAt
+          ? { resolvedAt: nowDate }
+          : {}),
+      })
+      .where(eq(findings.id, params.findingId))
+      .returning();
+
+    const changeSummary =
+      Object.keys(updates)
+        .map((k) => k)
+        .join(", ") || "metadata";
+    await db.insert(auditEvents).values({
+      projectId: params.projectId,
+      actorId: user.userId,
+      entityType: "finding",
+      entityId: params.findingId,
+      eventType: "finding.updated",
+      summary: `Updated finding: ${changeSummary}`,
+    });
+
+    res.json({ finding: updated });
+  });
 
   // Delete a finding (admin only).
   router.delete("/:projectId/:findingId", requireAuth, async (req, res) => {
@@ -411,7 +444,10 @@ export function findingRoutes(router: Router): void {
     const [deleted] = await db
       .delete(findings)
       .where(
-        and(eq(findings.id, params.findingId), eq(findings.projectId, params.projectId)),
+        and(
+          eq(findings.id, params.findingId),
+          eq(findings.projectId, params.projectId),
+        ),
       )
       .returning({ id: findings.id });
 

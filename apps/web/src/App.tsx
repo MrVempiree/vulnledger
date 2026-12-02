@@ -19,30 +19,45 @@ type View =
 export default function App() {
   const { loading, isAuthenticated } = useAuth();
   const [view, setView] = useState<View>("projects");
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
+    null,
+  );
+  const [selectedFindingId, setSelectedFindingId] = useState<string | null>(
+    null,
+  );
   const [, setCreating] = useState(false);
   const [, setImporting] = useState(false);
 
   if (loading) return <div className="loading">Loading…</div>;
-  if (!isAuthenticated()) return <LoginForm onSuccess={() => setView("projects")} />;
+  if (!isAuthenticated())
+    return <LoginForm onSuccess={() => setView("projects")} />;
 
   return (
     <Layout>
       {view === "projects" && (
-        <ProjectList onProjectSelect={(id) => { setSelectedProjectId(id); setView("findings"); }} />
+        <ProjectList
+          onProjectSelect={(id) => {
+            setSelectedProjectId(id);
+            setView("findings");
+          }}
+        />
       )}
       {view === "findings" && selectedProjectId && (
         <FindingsTable
           projectId={selectedProjectId}
-          onSelect={(f) => { setSelectedFindingId(f.id); setView("finding-detail"); }}
+          onSelect={(f) => {
+            setSelectedFindingId(f.id);
+            setView("finding-detail");
+          }}
         />
       )}
       {view === "finding-detail" && selectedProjectId && selectedFindingId && (
         <FindingDetail
           projectId={selectedProjectId}
           findingId={selectedFindingId}
-          onBack={() => { setView("findings"); }}
+          onBack={() => {
+            setView("findings");
+          }}
           onStatusChange={(newStatus) => {
             // Stub: real status change calls the PATCH API in the findings route.
             console.log("Status change requested:", newStatus);
@@ -52,11 +67,19 @@ export default function App() {
       {view === "create-finding" && selectedProjectId && (
         <CreateFinding
           projectId={selectedProjectId}
-          onCreated={() => { setCreating(false); }}
+          onCreated={() => {
+            setCreating(false);
+          }}
         />
       )}
       {view === "import" && selectedProjectId && (
-        <ImportPreview projectId={selectedProjectId} onDone={() => { setView("findings"); setImporting(false); }} />
+        <ImportPreview
+          projectId={selectedProjectId}
+          onDone={() => {
+            setView("findings");
+            setImporting(false);
+          }}
+        />
       )}
 
       {!selectedProjectId && view !== "projects" && (

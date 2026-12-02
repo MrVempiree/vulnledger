@@ -32,9 +32,13 @@ export function CreateFinding({ projectId, onCreated }: CreateFindingProps) {
       const created = await api.post(`/projects/${projectId}/findings`, form);
       onCreated(created.finding);
     } catch (err: any) {
-      setError(err.body?.details
-        ? err.body.details.map((d: any) => `${d.field.join(".")}: ${d.message}`).join("; ")
-        : err.message || "Failed to create finding.");
+      setError(
+        err.body?.details
+          ? err.body.details
+              .map((d: any) => `${d.field.join(".")}: ${d.message}`)
+              .join("; ")
+          : err.message || "Failed to create finding.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -46,7 +50,9 @@ export function CreateFinding({ projectId, onCreated }: CreateFindingProps) {
       {error && <div className="alert alert-error">{error}</div>}
       <form onSubmit={handleSubmit}>
         <div className="field">
-          <label>Title <span className="req">*</span></label>
+          <label>
+            Title <span className="req">*</span>
+          </label>
           <input
             required
             value={form.title}
@@ -61,7 +67,9 @@ export function CreateFinding({ projectId, onCreated }: CreateFindingProps) {
           />
         </div>
         <div className="field">
-          <label>Source / tool <span className="req">*</span></label>
+          <label>
+            Source / tool <span className="req">*</span>
+          </label>
           <input
             required
             value={form.source}
@@ -76,7 +84,9 @@ export function CreateFinding({ projectId, onCreated }: CreateFindingProps) {
           />
         </div>
         <div className="field">
-          <label>Component <span className="req">*</span></label>
+          <label>
+            Component <span className="req">*</span>
+          </label>
           <input
             required
             value={form.component}
@@ -148,13 +158,20 @@ export function CreateFinding({ projectId, onCreated }: CreateFindingProps) {
           <label>Remediation notes</label>
           <textarea
             value={form.remediationNotes}
-            onChange={(e) => setForm({ ...form, remediationNotes: e.target.value })}
+            onChange={(e) =>
+              setForm({ ...form, remediationNotes: e.target.value })
+            }
           />
         </div>
         <button type="submit" className="btn btn-primary" disabled={submitting}>
           {submitting ? "Creating…" : "Create finding"}
         </button>
-        <button type="button" className="btn btn-secondary" style={{ marginLeft: 8 }} onClick={() => window.dispatchEvent(new Event("nav:findings"))}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          style={{ marginLeft: 8 }}
+          onClick={() => window.dispatchEvent(new Event("nav:findings"))}
+        >
           Cancel
         </button>
       </form>

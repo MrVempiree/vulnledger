@@ -38,7 +38,11 @@ export function FindingsTable({ projectId, onSelect }: FindingsTableProps) {
   const [page] = useState(1);
   const [pageSize] = useState(25);
   const [total, setTotal] = useState(0);
-  const [filters, setFilters] = useState({ severity: "", status: "", search: "" });
+  const [filters, setFilters] = useState({
+    severity: "",
+    status: "",
+    search: "",
+  });
 
   const load = useCallback(() => {
     const params = new URLSearchParams({
@@ -58,7 +62,9 @@ export function FindingsTable({ projectId, onSelect }: FindingsTableProps) {
       .finally(() => setLoading(false));
   }, [projectId, page, pageSize, filters]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   if (loading) return <div className="loading">Loading findings…</div>;
   if (error) return <div className="alert alert-error">{error}</div>;
@@ -102,7 +108,9 @@ export function FindingsTable({ projectId, onSelect }: FindingsTableProps) {
       {findings.length === 0 && (
         <div className="empty">
           <p>No findings in this project.</p>
-          <p>Create your first finding or import results from a security tool.</p>
+          <p>
+            Create your first finding or import results from a security tool.
+          </p>
         </div>
       )}
 
@@ -122,7 +130,9 @@ export function FindingsTable({ projectId, onSelect }: FindingsTableProps) {
             <tr key={f.id} onClick={() => onSelect(f)} className="clickable">
               <td>{f.title}</td>
               <td>
-                <span className={`badge severity-${f.severity}`}>{f.severity}</span>
+                <span className={`badge severity-${f.severity}`}>
+                  {f.severity}
+                </span>
               </td>
               <td>
                 <span className={`badge status-${f.status}`}>{f.status}</span>

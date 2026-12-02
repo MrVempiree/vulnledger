@@ -26,14 +26,16 @@ export function projectRoutes(router: Router): void {
     const isAdmin = user.role === "admin";
     let result;
     if (isAdmin) {
-      result = await db.select({
-        id: projects.id,
-        name: projects.name,
-        description: projects.description,
-        creatorId: projects.creatorId,
-        createdAt: projects.createdAt,
-        updatedAt: projects.updatedAt,
-      }).from(projects);
+      result = await db
+        .select({
+          id: projects.id,
+          name: projects.name,
+          description: projects.description,
+          creatorId: projects.creatorId,
+          createdAt: projects.createdAt,
+          updatedAt: projects.updatedAt,
+        })
+        .from(projects);
     } else {
       result = await db
         .select({
@@ -52,28 +54,39 @@ export function projectRoutes(router: Router): void {
   });
 
   // Create a project (admin only).
-  router.post("/", requireAdmin, validateBody(projectInsertSchema), async (req, res) => {
-    const user = getAuthUser(req);
-    if (!user) {
-      res.status(401).json({ error: "unauthenticated" });
-      return;
-    }
-    const { name, description } = req.body as { name: string; description?: string };
+  router.post(
+    "/",
+    requireAdmin,
+    validateBody(projectInsertSchema),
+    async (req, res) => {
+      const user = getAuthUser(req);
+      if (!user) {
+        res.status(401).json({ error: "unauthenticated" });
+        return;
+      }
+      const { name, description } = req.body as {
+        name: string;
+        description?: string;
+      };
 
-    const [created] = await db.insert(projects).values({
-      name,
-      description: description ?? "",
-      creatorId: user.userId,
-    }).returning();
+      const [created] = await db
+        .insert(projects)
+        .values({
+          name,
+          description: description ?? "",
+          creatorId: user.userId,
+        })
+        .returning();
 
-    await db.insert(memberships).values({
-      projectId: created.id,
-      userId: user.userId,
-      role: "admin",
-    });
+      await db.insert(memberships).values({
+        projectId: created.id,
+        userId: user.userId,
+        role: "admin",
+      });
 
-    res.status(201).json({ project: created });
-  });
+      res.status(201).json({ project: created });
+    },
+  );
 
   // Get a project + membership (caller must be a member).
   router.get("/:projectId", requireAuth, async (req, res) => {
@@ -82,7 +95,9 @@ export function projectRoutes(router: Router): void {
       res.status(401).json({ error: "unauthenticated" });
       return;
     }
-    const { projectId } = z.object({ projectId: z.string().uuid() }).parse(req.params);
+    const { projectId } = z
+      .object({ projectId: z.string().uuid() })
+      .parse(req.params);
 
     const isAdmin = user.role === "admin";
     const [project] = await db
@@ -119,7 +134,9 @@ export function projectRoutes(router: Router): void {
       res.status(401).json({ error: "unauthenticated" });
       return;
     }
-    const { projectId } = z.object({ projectId: z.string().uuid() }).parse(req.params);
+    const { projectId } = z
+      .object({ projectId: z.string().uuid() })
+      .parse(req.params);
 
     const isAdmin = user.role === "admin";
     // Same access rule as GET /:projectId: admins see everything, members
@@ -168,14 +185,22 @@ export function projectRoutes(router: Router): void {
     });
     const parse = schema.safeParse(req.body);
     if (!parse.success) {
-      res.status(400).json({ error: "validation_failed", details: parse.error.errors });
+      res
+        .status(400)
+        .json({ error: "validation_failed", details: parse.error.errors });
       return;
     }
     const { userId, role } = parse.data;
-    const { projectId } = z.object({ projectId: z.string().uuid() }).parse(req.params);
+    const { projectId } = z
+      .object({ projectId: z.string().uuid() })
+      .parse(req.params);
 
     // Verify target user exists.
-    const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+    const [target] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
     if (!target) {
       res.status(404).json({ error: "user_not_found" });
       return;
@@ -184,42 +209,76 @@ export function projectRoutes(router: Router): void {
     const [existing] = await db
       .select()
       .from(memberships)
-      .where(and(eq(memberships.projectId, projectId), eq(memberships.userId, userId)))
+      .where(
+        and(
+          eq(memberships.projectId, projectId),
+          eq(memberships.userId, userId),
+        ),
+      )
       .limit(1);
 
     let membership;
     if (existing) {
-      [membership] = await db.update(memberships)
+      [membership] = await db
+        .update(memberships)
         .set({ role })
-        .where(and(eq(memberships.projectId, projectId), eq(memberships.userId, userId)))
+        .where(
+          and(
+            eq(memberships.projectId, projectId),
+            eq(memberships.userId, userId),
+          ),
+        )
         .returning();
     } else {
-      [membership] = await db.insert(memberships).values({ projectId, userId, role }).returning();
+      [membership] = await db
+        .insert(memberships)
+        .values({ projectId, userId, role })
+        .returning();
     }
 
     res.json({ membership });
   });
 
   // Remove membership (admin only; cannot remove self as last admin).
-  router.delete("/:projectId/members/:memberUserId", requireAdmin, async (req, res) => {
-    const params = z.object({ projectId: z.string().uuid(), memberUserId: z.string().uuid() }).parse(req.params);
-    const user = getAuthUser(req)!;
+  router.delete(
+    "/:projectId/members/:memberUserId",
+    requireAdmin,
+    async (req, res) => {
+      const params = z
+        .object({
+          projectId: z.string().uuid(),
+          memberUserId: z.string().uuid(),
+        })
+        .parse(req.params);
+      const user = getAuthUser(req)!;
 
-    if (params.memberUserId === user.userId) {
-      // Prevent removing self if it would leave the project without any admin.
-      const admins = await db
-        .select({ count: sql`count(*)`.as("count") })
-        .from(memberships)
-        .where(and(eq(memberships.projectId, params.projectId), eq(memberships.role, "admin")));
-      const count = Number(admins[0]?.count);
-      if (count <= 1) {
-        res.status(400).json({ error: "cannot_remove_last_admin" });
-        return;
+      if (params.memberUserId === user.userId) {
+        // Prevent removing self if it would leave the project without any admin.
+        const admins = await db
+          .select({ count: sql`count(*)`.as("count") })
+          .from(memberships)
+          .where(
+            and(
+              eq(memberships.projectId, params.projectId),
+              eq(memberships.role, "admin"),
+            ),
+          );
+        const count = Number(admins[0]?.count);
+        if (count <= 1) {
+          res.status(400).json({ error: "cannot_remove_last_admin" });
+          return;
+        }
       }
-    }
 
-    await db.delete(memberships)
-      .where(and(eq(memberships.projectId, params.projectId), eq(memberships.userId, params.memberUserId)));
-    res.json({ ok: true });
-  });
+      await db
+        .delete(memberships)
+        .where(
+          and(
+            eq(memberships.projectId, params.projectId),
+            eq(memberships.userId, params.memberUserId),
+          ),
+        );
+      res.json({ ok: true });
+    },
+  );
 }

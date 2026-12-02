@@ -24,7 +24,9 @@ describe("parseCsrfToken", () => {
   });
 
   it("returns undefined when no CSRF cookie is present", () => {
-    expect(parseCsrfToken("vulnledger_session=sess-xyz; theme=dark")).toBeUndefined();
+    expect(
+      parseCsrfToken("vulnledger_session=sess-xyz; theme=dark"),
+    ).toBeUndefined();
   });
 
   it("returns undefined for an empty cookie string", () => {

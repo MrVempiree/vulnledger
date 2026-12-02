@@ -31,9 +31,13 @@ export function ImportPreview({ projectId, onDone }: ImportPreviewProps) {
       setPreview(result.preview);
       setStep("preview");
     } catch (err: any) {
-      setError(err.body?.details
-        ? err.body.details.map((d: any) => `${d.field.join(".")}: ${d.message}`).join("; ")
-        : err.message || "Failed to preview import.");
+      setError(
+        err.body?.details
+          ? err.body.details
+              .map((d: any) => `${d.field.join(".")}: ${d.message}`)
+              .join("; ")
+          : err.message || "Failed to preview import.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -70,9 +74,18 @@ export function ImportPreview({ projectId, onDone }: ImportPreviewProps) {
         <form onSubmit={handlePreview}>
           <div className="field">
             <label>JSON file</label>
-            <input type="file" accept=".json" onChange={handleFileChange} required />
+            <input
+              type="file"
+              accept=".json"
+              onChange={handleFileChange}
+              required
+            />
           </div>
-          <button type="submit" className="btn btn-primary" disabled={submitting || !file}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting || !file}
+          >
             {submitting ? "Previewing…" : "Preview import"}
           </button>
         </form>
@@ -93,7 +106,12 @@ export function ImportPreview({ projectId, onDone }: ImportPreviewProps) {
         {preview.details.length > 0 && (
           <table className="table">
             <thead>
-              <tr><th>#</th><th>Title</th><th>Status</th><th>Reason</th></tr>
+              <tr>
+                <th>#</th>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Reason</th>
+              </tr>
             </thead>
             <tbody>
               {preview.details.map((d: any, i: number) => (
@@ -108,10 +126,16 @@ export function ImportPreview({ projectId, onDone }: ImportPreviewProps) {
           </table>
         )}
         <div className="actions">
-          <button className="btn btn-primary" disabled={submitting || preview.accepted === 0} onClick={handleConfirm}>
+          <button
+            className="btn btn-primary"
+            disabled={submitting || preview.accepted === 0}
+            onClick={handleConfirm}
+          >
             {submitting ? "Committing…" : "Commit accepted findings"}
           </button>
-          <button className="btn btn-secondary" onClick={onDone}>Cancel</button>
+          <button className="btn btn-secondary" onClick={onDone}>
+            Cancel
+          </button>
         </div>
       </div>
     );
@@ -120,8 +144,12 @@ export function ImportPreview({ projectId, onDone }: ImportPreviewProps) {
   return (
     <div className="import-page">
       <h1>Import complete</h1>
-      <p className="muted">Findings have been imported. An audit event was recorded.</p>
-      <button className="btn btn-primary" onClick={onDone}>Back to findings</button>
+      <p className="muted">
+        Findings have been imported. An audit event was recorded.
+      </p>
+      <button className="btn btn-primary" onClick={onDone}>
+        Back to findings
+      </button>
     </div>
   );
 }

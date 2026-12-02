@@ -65,11 +65,7 @@ export const findingSeveritySchema = z.enum([
   "critical",
 ]);
 
-export const findingConfidenceSchema = z.enum([
-  "low",
-  "medium",
-  "high",
-]);
+export const findingConfidenceSchema = z.enum(["low", "medium", "high"]);
 
 export const findingStatusSchema = z.enum([
   "new",

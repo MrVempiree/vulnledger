@@ -16,7 +16,11 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
       await login(email, password);
       onSuccess();
     } catch (err: any) {
-      setError(err.status === 401 ? "Invalid email or password." : "Login failed. Try again.");
+      setError(
+        err.status === 401
+          ? "Invalid email or password."
+          : "Login failed. Try again.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -51,10 +55,16 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting}
+          >
             {submitting ? "Signing in…" : "Sign in"}
           </button>
-          <p className="hint">No account? Ask an administrator to create one for you.</p>
+          <p className="hint">
+            No account? Ask an administrator to create one for you.
+          </p>
         </form>
       </div>
     </div>

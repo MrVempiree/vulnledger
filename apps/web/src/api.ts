@@ -22,11 +22,9 @@ export function parseCsrfToken(cookieHeader: string): string | undefined {
     ?.split("=")[1];
 }
 
-async function request(
-  path: string,
-  options: RequestInit = {},
-): Promise<any> {
-  const isStateChanging = !options.method ||
+async function request(path: string, options: RequestInit = {}): Promise<any> {
+  const isStateChanging =
+    !options.method ||
     ["POST", "PUT", "PATCH", "DELETE"].includes(options.method as string);
 
   const headers: Record<string, string> = {
@@ -69,8 +67,16 @@ export const api = {
   // (notably login: no token exists yet for a fresh visitor).
   getCsrfToken: () => request("/auth/csrf"),
   post: (path: string, body?: any) =>
-    request(path, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
+    request(path, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" },
+    }),
   patch: (path: string, body?: any) =>
-    request(path, { method: "PATCH", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
+    request(path, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" },
+    }),
   delete: (path: string) => request(path, { method: "DELETE" }),
 };

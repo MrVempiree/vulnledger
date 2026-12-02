@@ -65,7 +65,9 @@ function rowsToCsv(rows: Record<string, unknown>[]): string {
   const header = FINDING_FIELDS.join(",");
   const lines = [header];
   for (const row of rows) {
-    const cells = FINDING_FIELDS.map((f) => escapeCsvCell(sanitizeCell(row[f])));
+    const cells = FINDING_FIELDS.map((f) =>
+      escapeCsvCell(sanitizeCell(row[f])),
+    );
     lines.push(cells.join(","));
   }
   return lines.join("\n");
@@ -102,7 +104,10 @@ export function exportRoutes(router: Router): void {
     const format = String(req.query.format || "json");
     const pageSize = Math.min(
       MAX_EXPORT_PAGE_SIZE,
-      Math.max(1, parseInt(req.query.pageSize as string, 10) || DEFAULT_PAGE_SIZE),
+      Math.max(
+        1,
+        parseInt(req.query.pageSize as string, 10) || DEFAULT_PAGE_SIZE,
+      ),
     );
     const page = Math.max(1, parseInt(req.query.page as string, 10) || 1);
     const offset = (page - 1) * pageSize;

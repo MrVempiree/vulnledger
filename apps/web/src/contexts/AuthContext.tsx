@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { api } from "../api";
 
 export interface User {
@@ -51,7 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isAdmin = () => user?.role === "admin";
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, isAuthenticated, isAdmin }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, logout, isAuthenticated, isAdmin }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -10,7 +10,11 @@ export interface Project {
   updatedAt: string;
 }
 
-export function ProjectList({ onProjectSelect }: { onProjectSelect: (id: string) => void }) {
+export function ProjectList({
+  onProjectSelect,
+}: {
+  onProjectSelect: (id: string) => void;
+}) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -32,7 +36,9 @@ export function ProjectList({ onProjectSelect }: { onProjectSelect: (id: string)
       {projects.length === 0 && (
         <div className="empty">
           <p>No projects available.</p>
-          <p>Ask an administrator to create a project and add you as a member.</p>
+          <p>
+            Ask an administrator to create a project and add you as a member.
+          </p>
         </div>
       )}
       <table className="table">

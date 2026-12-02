@@ -16,9 +16,7 @@ function required(name: string): string {
 
 export const config = {
   nodeEnv: (process.env.NODE_ENV || "development") as
-    | "development"
-    | "production"
-    | "test",
+    "development" | "production" | "test",
   port: parseInt(process.env.PORT || "3000", 10),
   appUrl: process.env.APP_URL || "http://localhost:3000",
   databaseUrl: required("DATABASE_URL"),
@@ -27,7 +25,7 @@ export const config = {
   sessionCookieSecure:
     process.env.SESSION_COOKIE_SECURE === "true" ||
     process.env.NODE_ENV === "production",
-  sessionCookieSameSite: ("lax" as const),
+  sessionCookieSameSite: "lax" as const,
   csrfSecret: process.env.CSRF_SECRET || required("SESSION_SECRET"),
   corsOrigins: (process.env.CORS_ORIGINS || "")
     .split(",")

@@ -94,7 +94,11 @@ beforeEach(async () => {
   // Admin creates a project and adds member.
   const [proj] = await db
     .insert(projects)
-    .values({ name: "Test Project", description: "desc", creatorId: adminUserId })
+    .values({
+      name: "Test Project",
+      description: "desc",
+      creatorId: adminUserId,
+    })
     .returning({ id: projects.id });
   projectId = proj.id;
 
@@ -123,7 +127,11 @@ describe("Project access control", () => {
     // Create a second project the member is not part of.
     const [other] = await db
       .insert(projects)
-      .values({ name: "Other Project", description: "desc", creatorId: adminUserId })
+      .values({
+        name: "Other Project",
+        description: "desc",
+        creatorId: adminUserId,
+      })
       .returning({ id: projects.id });
     const res = await agent.get(`/api/projects/${other.id}`);
     expect(res.status).toBe(404);

@@ -108,7 +108,11 @@ import { loginRateLimit, writeRateLimit } from "./middleware/rate-limit.js";
 app.use("/api/auth/login", loginRateLimit);
 // writeRateLimit applies only to state-changing requests; reads pass through.
 app.use("/api/", (req, res, next) => {
-  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
+  if (
+    req.method === "GET" ||
+    req.method === "HEAD" ||
+    req.method === "OPTIONS"
+  ) {
     return next();
   }
   return writeRateLimit(req, res, next);
@@ -157,8 +161,7 @@ app.use(errorHandler);
 export default app;
 
 const isMainModule =
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMainModule) {
   app.listen(PORT, () => {
     console.log(`[api] listening on http://localhost:${PORT}`);

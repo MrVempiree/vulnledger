@@ -32,7 +32,8 @@ export function errorHandler(
 
   const isProduction = process.env.NODE_ENV === "production";
   const body: { error: string; message?: string; stack?: string } = {
-    error: statusCode === 500 ? "internal_server_error" : err.message || "error",
+    error:
+      statusCode === 500 ? "internal_server_error" : err.message || "error",
   };
 
   if (!isProduction && err.exposeStack !== false && err.stack) {

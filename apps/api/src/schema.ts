@@ -138,7 +138,9 @@ export const auditEvents = pgTable("audit_events", {
   projectId: uuid("project_id").references(() => projects.id, {
     onDelete: "cascade",
   }),
-  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  actorId: uuid("actor_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
   entityType: varchar("entity_type", { length: 100 }).notNull(),
   entityId: uuid("entity_id"),
   eventType: varchar("event_type", { length: 100 }).notNull(),

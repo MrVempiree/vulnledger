@@ -77,13 +77,10 @@ beforeEach(async () => {
 describe("Authentication", () => {
   it("rejects invalid password with generic message (no account enumeration)", async () => {
     const headers = await csrfHeader();
-    const res = await agent
-      .post("/api/auth/login")
-      .set(headers)
-      .send({
-        email: TEST_EMAIL,
-        password: "wrong-password",
-      });
+    const res = await agent.post("/api/auth/login").set(headers).send({
+      email: TEST_EMAIL,
+      password: "wrong-password",
+    });
     expect(res.status).toBe(401);
     expect(res.body.error).toBe("invalid_credentials");
     // Body should not reveal whether the account exists.
@@ -93,26 +90,20 @@ describe("Authentication", () => {
 
   it("rejects missing account with the same generic message", async () => {
     const headers = await csrfHeader();
-    const res = await agent
-      .post("/api/auth/login")
-      .set(headers)
-      .send({
-        email: "nonexistent@example.com",
-        password: "anything",
-      });
+    const res = await agent.post("/api/auth/login").set(headers).send({
+      email: "nonexistent@example.com",
+      password: "anything",
+    });
     expect(res.status).toBe(401);
     expect(res.body.error).toBe("invalid_credentials");
   });
 
   it("logs in successfully with valid credentials", async () => {
     const headers = await csrfHeader();
-    const res = await agent
-      .post("/api/auth/login")
-      .set(headers)
-      .send({
-        email: TEST_EMAIL,
-        password: TEST_PASSWORD,
-      });
+    const res = await agent.post("/api/auth/login").set(headers).send({
+      email: TEST_EMAIL,
+      password: TEST_PASSWORD,
+    });
     expect(res.status).toBe(200);
     expect(res.body.user).toBeDefined();
     expect(res.body.user.email).toBe(TEST_EMAIL);
@@ -160,13 +151,10 @@ describe("Login rate limiting", () => {
     // 20 failed attempts should trigger rate limiting.
     let lastStatus: number | null = null;
     for (let i = 0; i < 21; i++) {
-      const res = await agent
-        .post("/api/auth/login")
-        .set(headers)
-        .send({
-          email: TEST_EMAIL,
-          password: "wrong",
-        });
+      const res = await agent.post("/api/auth/login").set(headers).send({
+        email: TEST_EMAIL,
+        password: "wrong",
+      });
       lastStatus = res.status;
     }
     expect(lastStatus).toBe(429);
