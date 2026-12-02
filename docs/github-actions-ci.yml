@@ -1,5 +1,15 @@
 name: CI
 
+# NOTE: this file is staged for the maintainer to enable by copying it to
+# .github/workflows/ci.yml (the GitHub App used for automation lacks the
+# `workflows` permission, so it cannot be pushed via the API).
+# Based on the repo's own staged workflow at docs/github-actions-ci.yml,
+# with the web test suite added (the staged file only ran the API tests).
+# The API integration tests need a PostgreSQL test database: set the
+# TEST_DATABASE_URL repository secret (see docs/github-actions-ci.md).
+# It runs the repo's real suites: API 12 tests + web 5 tests, typecheck,
+# lint, format check, production build, dependency audit, secret scan.
+
 on:
   push:
     branches: [main]
@@ -18,9 +28,6 @@ jobs:
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -44,6 +51,9 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
           SESSION_SECRET: test-secret-do-not-use-in-production
+
+      - name: Unit tests (Web)
+        run: pnpm --filter web test
 
       - name: Production build
         run: pnpm run build

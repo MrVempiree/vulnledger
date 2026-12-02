@@ -1,23 +1,16 @@
 # GitHub Actions CI workflow
 
-This file contains the exact content of `.github/workflows/ci.yml`.
+CI already lives at `.github/workflows/ci.yml` and runs on every push and
+pull request targeting `main`. The file `docs/github-actions-ci.yml` in this
+folder is a **mirror of that live workflow, kept byte-identical**, so the
+workflow can be read and reviewed from `docs/` without digging into
+`.github/`. The live workflow is the source of truth: whenever it changes,
+update the mirror in the same commit.
 
-**Why is it not already in `.github/workflows/`?**
-The GitHub App used to publish this repository does not have the `workflows`
-permission scope. GitHub refuses to create or update files under
-`.github/workflows/` through the API without that scope, so the workflow could
-not be committed automatically. The repository source is otherwise complete.
-
-**To enable CI:** copy this file to `.github/workflows/ci.yml` and push it.
-
-```bash
-cp docs/github-actions-ci.yml .github/workflows/ci.yml
-git add .github/workflows/ci.yml
-git commit -m "ci: add GitHub Actions workflow"
-git push
-```
-
-Once pushed, CI runs on every push and pull request targeting `main`.
+**Do not copy the mirror over the live workflow.** The two files are
+identical, so copying achieves nothing — and if they ever drift, copying
+the mirror would silently downgrade the live workflow (that is exactly how
+the web-test step was almost lost: an older mirror lacked it).
 
 ---
 
@@ -25,6 +18,16 @@ Once pushed, CI runs on every push and pull request targeting `main`.
 
 ```yaml
 name: CI
+
+# NOTE: this file is staged for the maintainer to enable by copying it to
+# .github/workflows/ci.yml (the GitHub App used for automation lacks the
+# `workflows` permission, so it cannot be pushed via the API).
+# Based on the repo's own staged workflow at docs/github-actions-ci.yml,
+# with the web test suite added (the staged file only ran the API tests).
+# The API integration tests need a PostgreSQL test database: set the
+# TEST_DATABASE_URL repository secret (see docs/github-actions-ci.md).
+# It runs the repo's real suites: API 12 tests + web 5 tests, typecheck,
+# lint, format check, production build, dependency audit, secret scan.
 
 on:
   push:
@@ -44,9 +47,6 @@ jobs:
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -71,6 +71,9 @@ jobs:
           DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
           SESSION_SECRET: test-secret-do-not-use-in-production
 
+      - name: Unit tests (Web)
+        run: pnpm --filter web test
+
       - name: Production build
         run: pnpm run build
 
@@ -92,8 +95,18 @@ jobs:
 - The `TEST_DATABASE_URL` secret is only required for the database-backed
   integration tests. Without it, that step fails; set the secret in
   **Settings → Secrets and variables → Actions** to enable the full suite.
-- `pnpm audit --production || true` is non-blocking by design so that an
-  advisory in a transitive dependency does not block unrelated pull requests.
-  Review advisories in the Security tab.
+- `pnpm audit --production || true` is non-blocking: audit failures never
+  fail CI. That is deliberate for now — as of 2026-12-02 the audit FAILS
+  (exit 1; 2 high + 1 moderate: drizzle-orm GHSA-gpj5-g38j-94v9, zod
+  GHSA-mrhx-c7xc-m3w5, esbuild GHSA-67mh-4wv8-2f99), so making it blocking
+  would turn CI red. Fix the advisories first, then drop the `|| true`.
 - The secret-scan step greps for common credential prefixes. It is a safety
   net, not a replacement for review.
+- The header NOTE comment inside the live workflow (saying the file is
+  "staged for the maintainer to enable by copying it") is out of date: the
+  workflow is already live at `.github/workflows/ci.yml`. That comment can
+  only be fixed in the workflow file itself.
+- **No end-to-end coverage (known limitation).** The workflow has a single
+  `quality` job: API integration tests + web unit tests only. There is no
+  end-to-end job, so full-stack flows (login → import findings → export a
+  report) are untested in CI.
