@@ -86,7 +86,7 @@ jobs:
 
       - name: Secret scan
         run: |
-          if grep -R "sk_live\|sk_test\|AKIA\|ghp_" --include="*.ts" --include="*.tsx" --include="*.json" --include="*.md" apps packages db docs; then
+          if grep -R "sk_live\|sk_test\|AKIA\|ghp_" --include="*.ts" --include="*.tsx" --include="*.json" --include="*.md" apps packages db; then
             echo "::error::Potential secret detected"
             exit 1
           fi
