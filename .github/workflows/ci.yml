@@ -1,12 +1,13 @@
 name: CI
 
-# NOTE: this file is staged for the maintainer to enable by copying it to
-# .github/workflows/ci.yml (the GitHub App used for automation lacks the
-# `workflows` permission, so it cannot be pushed via the API).
-# Based on the repo's own staged workflow at docs/github-actions-ci.yml,
-# with the web test suite added (the staged file only ran the API tests).
-# The API integration tests need a PostgreSQL test database: set the
-# TEST_DATABASE_URL repository secret (see docs/github-actions-ci.md).
+# NOTE: this workflow is live at .github/workflows/ci.yml. It cannot be
+# updated through the GitHub App (the App lacks the `workflows`
+# permission), so workflow edits go in via the browser or a direct push.
+# docs/github-actions-ci.yml is a mirror of this file and must stay
+# byte-identical — update both in the same commit.
+# The API integration tests need a PostgreSQL test database: the
+# `postgres` service below provides it, and the TEST_DATABASE_URL
+# repository secret must point at it (see docs/github-actions-ci.md).
 # It runs the repo's real suites: API 12 tests + web 5 tests, typecheck,
 # lint, format check, production build, dependency audit, secret scan.
 
@@ -22,12 +23,28 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: vulnledger
+          POSTGRES_USER: vulnledger
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
+        with:
+          version: 12
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -45,6 +62,14 @@ jobs:
 
       - name: Typecheck
         run: pnpm run typecheck
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Apply migrations
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0001_initial.sql
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
 
       - name: Unit + integration tests (API)
         run: pnpm --filter api test
