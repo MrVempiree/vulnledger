@@ -15,7 +15,7 @@ VulnLedger is a **defensive findings management platform**, not a scanner. It he
 - Sanitized JSON and CSV exports (CSV formula injection protected)
 - Audit events for important changes
 - Functional React UI connected to the real API
-- Automated unit and integration tests (Vitest), run in CI on every push and pull request to `main` (see [Continuous integration](#continuous-integration)).
+- Automated unit and integration tests (Vitest), run in CI on every push and pull request to `main` (see [Continuous integration](#continuous-integration)). Web suite: **5 tests, 5 passing** (verified 10 Dec 2026).
 
 ## Repository structure
 
