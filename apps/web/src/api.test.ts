@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { parseCsrfToken } from "./api";
+import { buildHeaders, parseCsrfToken } from "./api";
 
 describe("parseCsrfToken", () => {
   it("extracts the token when it is the only cookie", () => {
@@ -35,5 +35,21 @@ describe("parseCsrfToken", () => {
 
   it("does not match a cookie whose name merely contains csrf_token", () => {
     expect(parseCsrfToken("my_csrf_token=decoy")).toBeUndefined();
+  });
+});
+
+describe("buildHeaders", () => {
+  it("keeps the CSRF token alongside caller Content-Type", () => {
+    const h = buildHeaders(
+      { method: "POST", headers: { "Content-Type": "application/json" } },
+      "csrf_token=abc123",
+    );
+    expect(h["X-CSRF-TOKEN"]).toBe("abc123");
+    expect(h["Content-Type"]).toBe("application/json");
+  });
+
+  it("does not attach CSRF to GET requests", () => {
+    const h = buildHeaders({ method: "GET" }, "csrf_token=abc123");
+    expect(h["X-CSRF-TOKEN"]).toBeUndefined();
   });
 });

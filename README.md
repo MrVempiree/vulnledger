@@ -15,7 +15,53 @@ VulnLedger is a **defensive findings management platform**, not a scanner. It he
 - Sanitized JSON and CSV exports (CSV formula injection protected)
 - Audit events for important changes
 - Functional React UI connected to the real API
-- Automated unit and integration tests (Vitest), run in CI on every push and pull request to `main` (see [Continuous integration](#continuous-integration)). Web suite: **5 tests, 5 passing** (verified 10 Dec 2026).
+- Automated unit and integration tests (Vitest), run in CI on every push and pull request to `main` (see [Continuous integration](#continuous-integration)). Web suite: **7 tests, 7 passing** (verified 13 Dec 2026). API suite: **12 tests** (needs PostgreSQL; see [Limitations](#limitations)).
+
+## Demo (illustrative)
+
+VulnLedger is a **defensive findings management platform, not a
+scanner** — it does not scan anything. The demo is the workflow it was
+built for: take findings another tool already produced, import them
+safely, triage them, and export a sanitized report.
+
+The walkthrough below is **illustrative** — it describes a local run
+using the bundled example fixture, not a hosted instance or real
+customer data. Follow the [Quick start](#quick-start) first (install,
+configure `.env`, apply the migration, create the first administrator),
+then start both processes:
+
+```bash
+pnpm --filter api dev   # API on http://localhost:3000
+pnpm --filter web dev   # UI on http://localhost:5173
+```
+
+Then:
+
+1. **Log in** with the administrator account you created. There is no
+   built-in/default password; passwords are hashed with argon2id and
+   authorization is enforced server-side.
+2. **Create a project** as an administrator via the API
+   (`POST /api/projects`), open it in the UI, and use **Import
+   findings** to import the bundled example file,
+   `fixtures/example-import.json`. It contains two sample findings — a
+   reflected XSS (CWE-79, high) and a SQL injection (CWE-89, critical).
+   The import shows a **preview/validation step before anything is
+   committed**, and duplicate findings are handled deterministically,
+   so importing the same file twice does not silently double your
+   backlog.
+3. **Triage**: filter and paginate the findings list, open a finding,
+   and move it through its status transitions as remediation work is
+   assigned. Important changes are recorded as audit events.
+4. **Export** the project as sanitized JSON or CSV via the API
+   (`GET /api/export/<projectId>?format=json` or `?format=csv`). The
+   CSV export is protected against spreadsheet formula injection, so a
+   finding title starting with `=` cannot execute as a formula when a
+   teammate opens the file.
+
+That loop — import with preview, dedupe, triage with an audit trail,
+export a sanitized report — is the whole point of v1.
+Version 1 does not scan third-party systems, crawl URLs, run exploit
+payloads, or automatically verify vulnerabilities.
 
 ## Repository structure
 

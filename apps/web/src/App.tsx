@@ -7,6 +7,7 @@ import { FindingDetail } from "./components/FindingDetail";
 import { CreateFinding } from "./components/CreateFinding";
 import { ImportPreview } from "./components/ImportPreview";
 import { useAuth } from "./contexts/AuthContext";
+import { api } from "./api";
 
 type View =
   | "login"
@@ -43,13 +44,29 @@ export default function App() {
         />
       )}
       {view === "findings" && selectedProjectId && (
-        <FindingsTable
-          projectId={selectedProjectId}
-          onSelect={(f) => {
-            setSelectedFindingId(f.id);
-            setView("finding-detail");
-          }}
-        />
+        <>
+          <div className="actions">
+            <button
+              className="btn btn-primary"
+              onClick={() => setView("import")}
+            >
+              Import findings
+            </button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => setView("create-finding")}
+            >
+              New finding
+            </button>
+          </div>
+          <FindingsTable
+            projectId={selectedProjectId}
+            onSelect={(f) => {
+              setSelectedFindingId(f.id);
+              setView("finding-detail");
+            }}
+          />
+        </>
       )}
       {view === "finding-detail" && selectedProjectId && selectedFindingId && (
         <FindingDetail
@@ -58,9 +75,12 @@ export default function App() {
           onBack={() => {
             setView("findings");
           }}
-          onStatusChange={(newStatus) => {
-            // Stub: real status change calls the PATCH API in the findings route.
-            console.log("Status change requested:", newStatus);
+          onStatusChange={async (newStatus) => {
+            await api.patch(
+              `/findings/${selectedProjectId}/${selectedFindingId}`,
+              { status: newStatus },
+            );
+            setView("findings");
           }}
         />
       )}
@@ -69,6 +89,7 @@ export default function App() {
           projectId={selectedProjectId}
           onCreated={() => {
             setCreating(false);
+            setView("findings");
           }}
         />
       )}
