@@ -10,6 +10,7 @@ export function ImportPreview({ projectId, onDone }: ImportPreviewProps) {
   const [step, setStep] = useState<"upload" | "preview" | "done">("upload");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<any>(null);
+  const [payload, setPayload] = useState<any>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -27,6 +28,7 @@ export function ImportPreview({ projectId, onDone }: ImportPreviewProps) {
     try {
       const text = await file.text();
       const payload = JSON.parse(text);
+      setPayload(payload);
       const result = await api.post(`/import/${projectId}/preview`, payload);
       setPreview(result.preview);
       setStep("preview");
@@ -44,15 +46,17 @@ export function ImportPreview({ projectId, onDone }: ImportPreviewProps) {
   };
 
   const handleConfirm = async () => {
-    if (!preview) return;
+    if (!preview || !payload) return;
     setSubmitting(true);
     try {
       await api.post(`/import/${projectId}/confirm`, {
         source: preview.source,
+        // Resend the full original findings (preview details carry the
+        // index into payload.findings) so source/ruleId/component/
+        // severity/fingerprint survive for validation and dedup.
         findings: preview.details
           .filter((d: any) => d.status === "accepted")
-          .map((d: any) => d.title) // placeholder; real flow passes full finding
-          .map((t: string) => ({ title: t })),
+          .map((d: any) => payload.findings[d.index]),
       });
       setStep("done");
     } catch (err: any) {

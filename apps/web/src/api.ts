@@ -22,26 +22,40 @@ export function parseCsrfToken(cookieHeader: string): string | undefined {
     ?.split("=")[1];
 }
 
-async function request(path: string, options: RequestInit = {}): Promise<any> {
-  const isStateChanging =
-    !options.method ||
-    ["POST", "PUT", "PATCH", "DELETE"].includes(options.method as string);
+/**
+ * Pure helper (exported for tests): merge caller headers with the CSRF
+ * token for state-changing methods. The merged object must be the one
+ * passed to fetch — spreading `options` after it would let
+ * `options.headers` (Content-Type) overwrite it and drop X-CSRF-TOKEN.
+ */
+export function buildHeaders(
+  options: RequestInit,
+  cookieHeader: string,
+): Record<string, string> {
+  const method = (options.method || "GET").toUpperCase();
+  const isStateChanging = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
 
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
   };
 
   if (isStateChanging) {
-    const csrfToken = parseCsrfToken(document.cookie);
+    const csrfToken = parseCsrfToken(cookieHeader);
     if (csrfToken) {
       headers["X-CSRF-TOKEN"] = csrfToken;
     }
   }
 
+  return headers;
+}
+
+async function request(path: string, options: RequestInit = {}): Promise<any> {
+  const headers = buildHeaders(options, document.cookie);
+
   const res = await fetch(`${BASE_URL}${path}`, {
     credentials: "include",
-    headers,
     ...options,
+    headers, // merged headers last: CSRF token survives
   });
 
   const contentType = res.headers.get("content-type") || "";
