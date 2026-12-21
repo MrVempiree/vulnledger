@@ -4,6 +4,15 @@ Self-hostable vulnerability findings management platform for small development t
 
 VulnLedger is a **defensive findings management platform**, not a scanner. It helps teams import findings from existing security tools, prioritize them, assign remediation work, track status changes, and export sanitized reports. Version 1 does not scan third-party systems, crawl URLs, run exploit payloads, or automatically verify vulnerabilities.
 
+## Problem
+
+Findings from scanners and bug-bounty reports end up scattered across
+spreadsheets and chat threads, where duplicates pile up, ownership is
+unclear and status goes stale. VulnLedger gives a small team one
+self-hosted place to import those findings, deduplicate them, assign
+remediation, track status with an audit trail, and export a sanitized
+report — without sending vulnerability data to a third-party SaaS.
+
 ## What's in v1
 
 - Local/self-hosted setup with PostgreSQL
@@ -17,7 +26,7 @@ VulnLedger is a **defensive findings management platform**, not a scanner. It he
 - Functional React UI connected to the real API
 - Automated unit and integration tests (Vitest), run in CI on every push and pull request to `main` (see [Continuous integration](#continuous-integration)). Web suite: **7 tests, 7 passing** (verified 13 Dec 2026). API suite: **12 tests** (needs PostgreSQL; see [Limitations](#limitations)).
 
-## Demo (illustrative)
+## Example (illustrative demo)
 
 VulnLedger is a **defensive findings management platform, not a
 scanner** — it does not scan anything. The demo is the workflow it was
@@ -74,6 +83,13 @@ vulnledger/
   docs/            Architecture, threat model, security design, incident response, import format
   fixtures/        Example JSON import fixtures
 ```
+
+## Install
+
+See [Quick start](#quick-start) below: install dependencies with
+pnpm, copy `.env.example` to `.env`, apply the database migration and
+create the first administrator. There is no hosted version and no
+built-in/default password.
 
 ## Quick start
 
@@ -155,13 +171,36 @@ See [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) for the documented threat mod
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, testing, branch/PR expectations, and coding conventions.
 
-## License
+## Tests
 
-MIT — see [`LICENSE`](LICENSE).
+```bash
+pnpm test          # API suite (Vitest; needs PostgreSQL, see Limitations)
+pnpm --filter web test   # web suite
+```
 
+Web suite: **7 tests, 7 passing** (verified 13 Dec 2026). API suite:
+**12 tests**, verified against a local PostgreSQL 16 test database
+(migrations applied, 12/12 passing); see `CONTRIBUTING.md` for the
+test-database setup. CI runs format check, lint, typecheck, tests, a
+production build, a dependency audit and a secret scan on every push
+and pull request to `main`.
 ## Limitations
 
 - Docker / Docker Compose: `docker-compose.yml` is provided for local database setup but has not been executed in this environment (Docker not available).
 - PostgreSQL: a real PostgreSQL connection string is required to run the API. API integration tests were verified 2026-11-29 against a local PostgreSQL 16 test database (migrations applied, 12/12 tests passing); see `CONTRIBUTING.md` for the test-database setup.
 - Playwright E2E tests are not yet written — there is no end-to-end browser coverage yet (see `docs/FINAL_ENGINEERING_REPORT.md`). Do not quote E2E coverage until a Playwright suite lands and runs.
-- Repository topics are not set automatically; add them manually under **Settings → General → Topics**. Suggested: `application-security`, `vulnerability-management`, `findings-tracking`, `typescript`, `express`, `react`, `postgresql`, `security-tools`.
+
+## Responsible use
+
+VulnLedger stores vulnerability data, so treat a deployment like the
+sensitive system it is: self-host it on infrastructure you control,
+generate strong `SESSION_SECRET`/CSRF secrets (see Quick start), keep
+the database and `.env` out of version control, and only import
+findings you are authorised to hold. It is a defensive management
+tool — it does not scan, crawl or verify third-party systems, and
+nothing in it should be used to test systems without permission.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
+
